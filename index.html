@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Convertisseur d'Images - Couleur → Gris → Binaire</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        /* Conteneur principal responsive */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* Header responsive */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
+            margin-bottom: 10px;
+            word-break: break-word;
+        }
+
+        .header p {
+            font-size: clamp(0.9rem, 4vw, 1.1rem);
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        /* Zone d'upload responsive */
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: clamp(20px, 5vw, 40px);
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-area.drag-over {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: clamp(36px, 8vw, 48px);
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: clamp(1rem, 4vw, 1.2em);
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: #999;
+            font-size: clamp(0.8rem, 3vw, 0.9em);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Grille responsive */
+        .preview-section {
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+            gap: 20px;
+        }
+
+        /* Cartes responsive */
+        .preview-card {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .preview-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .preview-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: clamp(1.1rem, 4vw, 1.3em);
+        }
+
+        /* Canvas responsive */
+        .preview-card canvas {
+            width: 100%;
+            height: auto;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 10px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Boutons responsive */
+        .button-group {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: clamp(8px, 3vw, 10px) clamp(15px, 4vw, 20px);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: clamp(0.8rem, 3vw, 0.9em);
+            font-weight: 600;
+            transition: all 0.3s ease;
+            flex: 0 1 auto;
+            min-width: 110px;
+        }
+
+        /* Version mobile : boutons pleine largeur */
+        @media (max-width: 480px) {
+            .btn {
+                flex: 1;
+                min-width: auto;
+            }
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+            transform: translateY(-2px);
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #138496;
+            transform: translateY(-2px);
+        }
+
+        /* Contrôles responsive */
+        .controls {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #667eea;
+            font-weight: 600;
+            font-size: clamp(0.9rem, 3.5vw, 1rem);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #ddd;
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #764ba2;
+        }
+
+        .seuil-value {
+            display: inline-block;
+            margin-left: 10px;
+            color: #764ba2;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+
+        /* Info responsive */
+        .info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8ebff;
+            border-radius: 10px;
+            text-align: center;
+            color: #667eea;
+            font-size: clamp(0.8rem, 3vw, 0.9rem);
+        }
+
+        /* Mode paysage pour mobile */
+        @media (max-width: 768px) and (orientation: landscape) {
+            .preview-section {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 10px;
+            }
+            
+            .preview-card canvas {
+                max-height: 180px;
+            }
+            
+            .btn {
+                padding: 6px 10px;
+                font-size: 0.75rem;
+                min-width: 80px;
+            }
+        }
+
+        /* Tablettes */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .preview-section {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 15px;
+            }
+            
+            .preview-card canvas {
+                max-height: 250px;
+            }
+        }
+
+        /* Grands écrans */
+        @media (min-width: 1400px) {
+            body {
+                padding: 20px;
+            }
+            
+            .container {
+                max-width: 1600px;
+            }
+            
+            .preview-card canvas {
+                max-height: 400px;
+            }
+        }
+
+        /* Support du clavier (accessibilité) */
+        .btn:focus-visible {
+            outline: 3px solid #764ba2;
+            outline-offset: 2px;
+        }
+
+        .upload-area:focus-visible {
+            outline: 3px solid #764ba2;
+            outline-offset: 2px;
+        }
+
+        /* Animation de chargement */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .preview-section {
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* Tooltip pour les boutons (optionnel) */
+        .btn {
+            position: relative;
+        }
+
+        /* Message d'erreur responsive */
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: clamp(0.8rem, 3vw, 0.9rem);
+            text-align: center;
+        }
+
+        /* Scrollbar personnalisée */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+
+        /* Impression */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .upload-area,
+            .controls,
+            .button-group,
+            .info {
+                display: none;
+            }
+            
+            .preview-section {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* Écrans très petits (moins de 360px) */
+        @media (max-width: 360px) {
+            .content {
+                padding: 15px;
+            }
+            
+            .preview-card {
+                padding: 10px;
+            }
+            
+            .btn {
+                padding: 6px 12px;
+                font-size: 0.75rem;
+            }
+            
+            .header h1 {
+                font-size: 1.3rem;
+            }
+        }
+
+        /* Mode sombre (optionnel, basé sur les préférences système) */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            }
+            
+            .container {
+                background: #2c2c3e;
+            }
+            
+            .preview-card,
+            .controls,
+            .upload-area {
+                background: #3a3a4e;
+            }
+            
+            .preview-card h3 {
+                color: #a8b3ff;
+            }
+            
+            .info {
+                background: #4a4a5e;
+                color: #a8b3ff;
+            }
+            
+            .upload-text {
+                color: #a8b3ff;
+            }
+            
+            .upload-subtext {
+                color: #bbb;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖼️ Convertisseur d'Images</h1>
+            <p>Couleur → Niveaux de gris → Image binaire</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">Sauvegarde en PNG et JPEG</p>
+        </div>
+
+        <div class="content">
+            <div class="upload-area" id="uploadArea" tabindex="0" role="button" aria-label="Zone de téléchargement d'image">
+                <div class="upload-icon">📸</div>
+                <div class="upload-text">Cliquez ou glissez-déposez une image ici</div>
+                <div class="upload-subtext">Formats supportés : PNG, JPG, JPEG, GIF, BMP, WEBP</div>
+                <input type="file" id="fileInput" accept="image/*" aria-label="Sélectionner un fichier image">
+            </div>
+
+            <div class="preview-section" id="previewSection" style="display: none;">
+                <div class="preview-card">
+                    <h3>🖼️ Image Originale</h3>
+                    <canvas id="originalCanvas"></canvas>
+                    <div class="button-group">
+                        <button class="btn btn-success" onclick="sauvegarderImage('original', 'png')" aria-label="Sauvegarder en PNG">💾 PNG</button>
+                        <button class="btn btn-info" onclick="sauvegarderImage('original', 'jpeg')" aria-label="Sauvegarder en JPEG">💾 JPEG</button>
+                    </div>
+                </div>
+
+                <div class="preview-card">
+                    <h3>⚫ Niveaux de Gris</h3>
+                    <canvas id="grisCanvas"></canvas>
+                    <div class="button-group">
+                        <button class="btn btn-success" onclick="sauvegarderImage('gris', 'png')" aria-label="Sauvegarder en PNG">💾 PNG</button>
+                        <button class="btn btn-info" onclick="sauvegarderImage('gris', 'jpeg')" aria-label="Sauvegarder en JPEG">💾 JPEG</button>
+                    </div>
+                </div>
+
+                <div class="preview-card">
+                    <h3>⬛ Image Binaire</h3>
+                    <canvas id="binaireCanvas"></canvas>
+                    <div class="button-group">
+                        <button class="btn btn-success" onclick="sauvegarderImage('binaire', 'png')" aria-label="Sauvegarder en PNG">💾 PNG</button>
+                        <button class="btn btn-info" onclick="sauvegarderImage('binaire', 'jpeg')" aria-label="Sauvegarder en JPEG">💾 JPEG</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls" id="controls" style="display: none;">
+                <div class="control-group">
+                    <label>🎚️ Ajuster le seuil pour l'image binaire : 
+                        <span class="seuil-value" id="seuilValue">128</span>
+                    </label>
+                    <input type="range" id="seuilSlider" min="0" max="255" value="128" step="1" aria-label="Ajuster le seuil de binarisation">
+                </div>
+            </div>
+
+            <div class="info">
+                💡 Astuce : Ajustez le seuil pour modifier le rendu de l'image binaire
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let imageOriginale = null;
+        let imageDataOriginale = null;
+
+        // Éléments DOM
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const previewSection = document.getElementById('previewSection');
+        const controls = document.getElementById('controls');
+        const seuilSlider = document.getElementById('seuilSlider');
+        const seuilValue = document.getElementById('seuilValue');
+
+        // Gestion du clic sur la zone de téléchargement
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Support du clavier
+        uploadArea.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInput.click();
+            }
+        });
+
+        // Gestion du glisser-déposer
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('drag-over');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('drag-over');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('drag-over');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                chargerImage(file);
+            } else {
+                afficherErreur('Veuillez déposer un fichier image valide !');
+            }
+        });
+
+        // Gestion du choix de fichier
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                chargerImage(file);
+            }
+        });
+
+        // Fonction pour afficher les erreurs
+        function afficherErreur(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            errorDiv.style.animation = 'fadeIn 0.3s ease';
+            
+            const existingError = document.querySelector('.error-message');
+            if (existingError) {
+                existingError.remove();
+            }
+            
+            uploadArea.parentNode.insertBefore(errorDiv, uploadArea.nextSibling);
+            
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 3000);
+        }
+
+        // Charger l'image
+        function chargerImage(file) {
+            // Vérifier la taille du fichier (max 50MB)
+            if (file.size > 50 * 1024 * 1024) {
+                afficherErreur('L\'image est trop volumineuse (max 50MB)');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    imageOriginale = img;
+                    traiterImage();
+                    previewSection.style.display = 'grid';
+                    controls.style.display = 'block';
+                    
+                    // Scroll fluide vers les résultats sur mobile
+                    if (window.innerWidth <= 768) {
+                        previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                };
+                img.onerror = () => {
+                    afficherErreur('Impossible de charger l\'image. Format non supporté ou fichier corrompu.');
+                };
+                img.src = e.target.result;
+            };
+            reader.onerror = () => {
+                afficherErreur('Erreur lors de la lecture du fichier.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Traiter l'image (conversions)
+        function traiterImage() {
+            if (!imageOriginale) return;
+
+            // Dessiner l'image originale
+            const originalCanvas = document.getElementById('originalCanvas');
+            const ctxOriginal = originalCanvas.getContext('2d');
+            originalCanvas.width = imageOriginale.width;
+            originalCanvas.height = imageOriginale.height;
+            ctxOriginal.drawImage(imageOriginale, 0, 0);
+            imageDataOriginale = ctxOriginal.getImageData(0, 0, originalCanvas.width, originalCanvas.height);
+
+            // Convertir en niveaux de gris
+            convertirEnGris();
+            
+            // Convertir en binaire avec le seuil actuel
+            convertirEnBinaire();
+            
+            // Ajuster l'affichage
+            ajusterTailleCanvas();
+        }
+
+        // Conversion en niveaux de gris
+        function convertirEnGris() {
+            if (!imageDataOriginale) return;
+
+            const grisCanvas = document.getElementById('grisCanvas');
+            grisCanvas.width = imageDataOriginale.width;
+            grisCanvas.height = imageDataOriginale.height;
+            
+            const ctxGris = grisCanvas.getContext('2d');
+            const imageDataGris = ctxGris.createImageData(imageDataOriginale.width, imageDataOriginale.height);
+            
+            for (let i = 0; i < imageDataOriginale.data.length; i += 4) {
+                const r = imageDataOriginale.data[i];
+                const g = imageDataOriginale.data[i + 1];
+                const b = imageDataOriginale.data[i + 2];
+                
+                // Formule de luminance (perception humaine)
+                const gris = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+                
+                imageDataGris.data[i] = gris;     // R
+                imageDataGris.data[i + 1] = gris; // G
+                imageDataGris.data[i + 2] = gris; // B
+                imageDataGris.data[i + 3] = imageDataOriginale.data[i + 3]; // Alpha
+            }
+            
+            ctxGris.putImageData(imageDataGris, 0, 0);
+        }
+
+        // Conversion en image binaire
+        function convertirEnBinaire() {
+            if (!imageDataOriginale) return;
+
+            const seuil = parseInt(seuilSlider.value);
+            
+            const binaireCanvas = document.getElementById('binaireCanvas');
+            binaireCanvas.width = imageDataOriginale.width;
+            binaireCanvas.height = imageDataOriginale.height;
+            
+            const ctxBinaire = binaireCanvas.getContext('2d');
+            const imageDataBinaire = ctxBinaire.createImageData(imageDataOriginale.width, imageDataOriginale.height);
+            
+            for (let i = 0; i < imageDataOriginale.data.length; i += 4) {
+                const r = imageDataOriginale.data[i];
+                const g = imageDataOriginale.data[i + 1];
+                const b = imageDataOriginale.data[i + 2];
+                
+                // Calculer la luminance
+                const luminance = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+                
+                // Appliquer le seuil
+                const valeurBinaire = luminance > seuil ? 255 : 0;
+                
+                imageDataBinaire.data[i] = valeurBinaire;     // R
+                imageDataBinaire.data[i + 1] = valeurBinaire; // G
+                imageDataBinaire.data[i + 2] = valeurBinaire; // B
+                imageDataBinaire.data[i + 3] = imageDataOriginale.data[i + 3]; // Alpha
+            }
+            
+            ctxBinaire.putImageData(imageDataBinaire, 0, 0);
+        }
+
+        // Sauvegarder une image
+        function sauvegarderImage(type, format) {
+            let canvas;
+            let nomFichier;
+            
+            switch(type) {
+                case 'original':
+                    canvas = document.getElementById('originalCanvas');
+                    nomFichier = `image_originale_${Date.now()}`;
+                    break;
+                case 'gris':
+                    canvas = document.getElementById('grisCanvas');
+                    nomFichier = `niveaux_de_gris_${Date.now()}`;
+                    break;
+                case 'binaire':
+                    canvas = document.getElementById('binaireCanvas');
+                    nomFichier = `image_binaire_seuil_${seuilSlider.value}_${Date.now()}`;
+                    break;
+                default:
+                    return;
+            }
+            
+            try {
+                const lien = document.createElement('a');
+                
+                if (format === 'png') {
+                    lien.download = `${nomFichier}.png`;
+                    lien.href = canvas.toDataURL('image/png');
+                } else if (format === 'jpeg') {
+                    lien.download = `${nomFichier}.jpeg`;
+                    lien.href = canvas.toDataURL('image/jpeg', 0.95);
+                }
+                
+                lien.click();
+                
+                // Feedback utilisateur sur mobile
+                if (window.innerWidth <= 768) {
+                    const btn = event.target;
+                    const originalText = btn.textContent;
+                    btn.textContent = '✓ Sauvegardé !';
+                    setTimeout(() => {
+                        btn.textContent = originalText;
+                    }, 1000);
+                }
+            } catch (error) {
+                afficherErreur('Erreur lors de la sauvegarde');
+            }
+        }
+
+        // Mettre à jour l'image binaire quand le seuil change
+        seuilSlider.addEventListener('input', (e) => {
+            const valeur = e.target.value;
+            seuilValue.textContent = valeur;
+            convertirEnBinaire();
+        });
+
+        // Redimensionner les canvas pour l'affichage (amélioré)
+        function ajusterTailleCanvas() {
+            const maxWidth = window.innerWidth <= 768 ? 250 : 300;
+            const maxHeight = window.innerWidth <= 768 ? 250 : 300;
+            
+            const canvases = ['originalCanvas', 'grisCanvas', 'binaireCanvas'];
+            canvases.forEach(canvasId => {
+                const canvas = document.getElementById(canvasId);
+                if (canvas && canvas.width > 0) {
+                    const ratio = Math.min(maxWidth / canvas.width, maxHeight / canvas.height);
+                    canvas.style.width = `${canvas.width * ratio}px`;
+                    canvas.style.height = `${canvas.height * ratio}px`;
+                }
+            });
+        }
+
+        // Observer les changements de taille de la fenêtre
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                ajusterTailleCanvas();
+            }, 250);
+        });
+
+        // Observer les changements de taille du DOM
+        const observer = new MutationObserver(() => {
+            ajusterTailleCanvas();
+        });
+        
+        observer.observe(previewSection, { attributes: true, childList: true, subtree: true });
+        
+        // Ajustement initial
+        window.addEventListener('load', () => {
+            ajusterTailleCanvas();
+        });
+    </script>
+</body>
+</html>
